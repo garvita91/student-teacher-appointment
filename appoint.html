@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Appointment Booking System</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0; padding: 0;
+      background: #f4f4f9;
+    }
+    header {
+      background: #34495e;
+      color: #fff;
+      padding: 15px;
+      text-align: center;
+    }
+    nav {
+      background: #2c3e50;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      padding: 10px;
+    }
+    nav button {
+      padding: 10px 15px;
+      border: none;
+      background: #1abc9c;
+      color: white;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    nav button:hover {
+      background: #16a085;
+    }
+    section {
+      display: none;
+      padding: 20px;
+    }
+    section.active {
+      display: block;
+    }
+    .form-group {
+      margin-bottom: 10px;
+    }
+    label { display: block; margin-bottom: 5px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px;
+      margin-bottom: 10px;
+    }
+    button.action {
+      background: #2980b9;
+      color: white;
+      padding: 8px 15px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button.action:hover {
+      background: #2471a3;
+    }
+    .list {
+      background: white;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 5px;
+      border: 1px solid #ddd;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Web-Based Appointment Booking System</h1>
+</header>
+
+<nav>
+  <button onclick="showSection('admin')">Admin</button>
+  <button onclick="showSection('teacher')">Teacher</button>
+  <button onclick="showSection('student')">Student</button>
+</nav>
+
+<!-- ADMIN SECTION -->
+<section id="admin">
+  <h2>Admin Panel</h2>
+
+  <h3>Add Teacher</h3>
+  <div class="form-group">
+    <label>Name:</label>
+    <input type="text" id="teacherName">
+    <label>Department:</label>
+    <input type="text" id="teacherDept">
+    <label>Subject:</label>
+    <input type="text" id="teacherSubject">
+    <button class="action" onclick="addTeacher()">Add Teacher</button>
+  </div>
+
+  <h3>Teachers List</h3>
+  <div id="teachersList"></div>
+
+  <h3>Approve Students</h3>
+  <div id="studentsApproval"></div>
+</section>
+
+<!-- TEACHER SECTION -->
+<section id="teacher">
+  <h2>Teacher Panel</h2>
+
+  <h3>Schedule Appointment</h3>
+  <input type="text" id="appointmentWith" placeholder="Student Name">
+  <input type="datetime-local" id="appointmentTime">
+  <button class="action" onclick="scheduleAppointment()">Schedule</button>
+
+  <h3>Appointments</h3>
+  <div id="appointmentsList"></div>
+
+  <h3>Messages</h3>
+  <div id="teacherMessages"></div>
+</section>
+
+<!-- STUDENT SECTION -->
+<section id="student">
+  <h2>Student Panel</h2>
+
+  <h3>Register</h3>
+  <input type="text" id="studentName" placeholder="Enter Name">
+  <button class="action" onclick="registerStudent()">Register</button>
+
+  <h3>Search Teacher</h3>
+  <input type="text" id="searchTeacher" placeholder="Enter teacher name">
+  <button class="action" onclick="searchTeacher()">Search</button>
+  <div id="searchResults"></div>
+
+  <h3>Book Appointment</h3>
+  <input type="text" id="bookTeacher" placeholder="Teacher Name">
+  <input type="datetime-local" id="bookTime">
+  <button class="action" onclick="bookAppointment()">Book</button>
+
+  <h3>Send Message</h3>
+  <input type="text" id="msgTo" placeholder="To (Teacher Name)">
+  <textarea id="msgContent" placeholder="Enter message"></textarea>
+  <button class="action" onclick="sendMessage()">Send</button>
+</section>
+
+<script>
+  // Data storage
+  let teachers = [];
+  let students = [];
+  let appointments = [];
+  let messages = [];
+
+  function showSection(id) {
+    document.querySelectorAll("section").forEach(sec => sec.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+  }
+
+  // ADMIN FUNCTIONS
+  function addTeacher() {
+    let name = document.getElementById("teacherName").value;
+    let dept = document.getElementById("teacherDept").value;
+    let subject = document.getElementById("teacherSubject").value;
+    if (name && dept && subject) {
+      teachers.push({name, dept, subject});
+      alert("Teacher added!");
+      displayTeachers();
+    } else {
+      alert("Fill all fields");
+    }
+  }
+
+  function displayTeachers() {
+    let container = document.getElementById("teachersList");
+    container.innerHTML = "";
+    teachers.forEach((t, i) => {
+      container.innerHTML += `<div class="list">
+        <b>${t.name}</b> (${t.dept} - ${t.subject})
+        <button onclick="removeTeacher(${i})">Delete</button>
+      </div>`;
+    });
+  }
+
+  function removeTeacher(index) {
+    teachers.splice(index, 1);
+    displayTeachers();
+  }
+
+  function registerStudent() {
+    let name = document.getElementById("studentName").value;
+    if (name) {
+      students.push({name, approved: false});
+      alert("Student registered. Awaiting approval!");
+      displayStudentsApproval();
+    }
+  }
+
+  function displayStudentsApproval() {
+    let container = document.getElementById("studentsApproval");
+    container.innerHTML = "";
+    students.forEach((s, i) => {
+      if (!s.approved) {
+        container.innerHTML += `<div class="list">
+          ${s.name} <button onclick="approveStudent(${i})">Approve</button>
+        </div>`;
+      }
+    });
+  }
+
+  function approveStudent(i) {
+    students[i].approved = true;
+    displayStudentsApproval();
+    alert("Student Approved!");
+  }
+
+  // TEACHER FUNCTIONS
+  function scheduleAppointment() {
+    let student = document.getElementById("appointmentWith").value;
+    let time = document.getElementById("appointmentTime").value;
+    if (student && time) {
+      appointments.push({teacher: "Teacher1", student, time});
+      displayAppointments();
+    }
+  }
+
+  function displayAppointments() {
+    let container = document.getElementById("appointmentsList");
+    container.innerHTML = "";
+    appointments.forEach((a, i) => {
+      container.innerHTML += `<div class="list">
+        Appointment with <b>${a.student}</b> at ${a.time}
+        <button onclick="cancelAppointment(${i})">Cancel</button>
+      </div>`;
+    });
+  }
+
+  function cancelAppointment(i) {
+    appointments.splice(i, 1);
+    displayAppointments();
+  }
+
+  // STUDENT FUNCTIONS
+  function searchTeacher() {
+    let query = document.getElementById("searchTeacher").value.toLowerCase();
+    let container = document.getElementById("searchResults");
+    container.innerHTML = "";
+    teachers.filter(t => t.name.toLowerCase().includes(query)).forEach(t => {
+      container.innerHTML += `<div class="list">${t.name} (${t.dept} - ${t.subject})</div>`;
+    });
+  }
+
+  function bookAppointment() {
+    let teacher = document.getElementById("bookTeacher").value;
+    let time = document.getElementById("bookTime").value;
+    if (teacher && time) {
+      appointments.push({teacher, student: "Student1", time});
+      alert("Appointment booked!");
+      displayAppointments();
+    }
+  }
+
+  function sendMessage() {
+    let to = document.getElementById("msgTo").value;
+    let content = document.getElementById("msgContent").value;
+    if (to && content) {
+      messages.push({to, from: "Student1", content});
+      alert("Message sent!");
+      displayMessages();
+    }
+  }
+
+  function displayMessages() {
+    let container = document.getElementById("teacherMessages");
+    container.innerHTML = "";
+    messages.forEach(m => {
+      container.innerHTML += `<div class="list"><b>${m.from}</b>: ${m.content}</div>`;
+    });
+  }
+</script>
+
+</body>
+</html>
